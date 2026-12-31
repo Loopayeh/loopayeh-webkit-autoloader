@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#040a08" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Loopayeh — PS5 User's Guide Host</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"></div>
+    <main class="page">
+      <header class="hero">
+        <div class="brand-row">
+          <img class="project-logo" src="project-logo.png" alt="Loopayeh" />
+          <div class="brand-copy">
+            <div class="eyebrow"><span class="eyebrow-dot"></span>PS5 User's Guide Host</div>
+            <h1>LOOPAYEH <span class="brand-sub">AUTOLOADER</span></h1>
+            <p class="creators">FIRMWARE <strong>14.00 &ndash; 14.42</strong><span class="sep">/</span>OFFLINE CHAIN<span class="sep">/</span>PS5 HOST</p>
+            <p class="creators">ElNino exploit chain credit: <strong>BreadJS</strong>, <strong>Ascend</strong> &amp; <strong>GK1899</strong></p>
+          </div>
+        </div>
+        <div class="hero-side">
+          <div class="chips">
+            <span class="chip chip-green">CHAIN READY</span>
+            <span class="chip">HOST v0.9</span>
+          </div>
+          <p class="fw-detect" id="fw-detect" aria-live="polite" hidden>Detecting firmware…</p>
+        </div>
+      </header>
+
+      <section class="console" aria-label="Jailbreak logs">
+        <div class="console-top">
+          <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="console-heading">
+            <span class="console-icon" aria-hidden="true">&gt;_</span>
+            <h2>Chain Output</h2>
+          </div>
+          <div class="console-status">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">Ready</span>
+          </div>
+        </div>
+        <div class="log-output" id="log-output" role="log" aria-live="polite" aria-relevant="additions">
+          <pre id="console"></pre>
+        </div>
+        <div class="console-footer">
+          <span class="foot-left">LOOPAYEH <b>//</b> PS5 HOST</span>
+          <span id="log-count">native bootstrap</span>
+        </div>
+      </section>
+
+      <p id="success-banner" class="success-banner" role="status" hidden></p>
+
+      <p id="restart-banner" class="restart-banner" role="alert" hidden>
+        <strong>Chain interrupted.</strong> Power-cycle the PS5 completely, then open User's Guide again to retry.
+      </p>
+    </main>
+
+    <!-- Chain entry: src/main.js loads core.js (logger -> #console) and the rest
+         of the chain, then runs fontranges_main(). No query string, no remote
+         fallback. -->
+    <script>
+      (function () {
+        const script = document.createElement('script');
+        script.src = 'src/main.js';
+        script.async = false;
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

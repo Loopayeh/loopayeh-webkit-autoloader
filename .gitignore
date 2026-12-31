@@ -1,0 +1,6 @@
+# local build / run artifacts
+build/
+dist/
+__pycache__/
+*.pyc
+site_elnino_backup/
