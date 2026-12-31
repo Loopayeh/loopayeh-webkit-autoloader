@@ -38,7 +38,7 @@ Other credit:
 
 | File | What it is |
 | --- | --- |
-| `release/loopayeh-host_v1.3.4.exe` | Windows host — just run it |
+| `release/loopayeh-host_v1.00.exe` | Windows host — just run it |
 | `release/loopayeh-host.py` | Python source of the host (same as `host.py`) |
 | `release/loopayeh-installer.elf` | Loopayeh installer payload served to the PS5's elfldr |
 | `release/elfldr.elf` | ELF loader from the bundled chain |
@@ -48,7 +48,7 @@ The same files are attached to the GitHub release.
 ## Quick start
 
 1. Close any other PS5 host using ports 53 / 443 / 80.
-2. Run **`loopayeh-host_v1.3.4.exe`**. If Windows Firewall asks, click **Allow access**.
+2. Run **`loopayeh-host_v1.00.exe`**. If Windows Firewall asks, click **Allow access**.
 3. The window shows the PC's LAN IP, e.g.:
 
    ```
