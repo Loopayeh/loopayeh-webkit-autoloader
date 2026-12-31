@@ -43,7 +43,7 @@ import urllib.parse
 from collections import deque
 
 APP_NAME = "Loopayeh Host"
-APP_VERSION = "1.3.2"
+APP_VERSION = "1.3.3"
 
 GUIDE_MATCH = "manuals.playstation"
 BLOCK_MATCHES = ("playstation", "sonyentertainmentnetwork", "scea", "scee", "sony")
