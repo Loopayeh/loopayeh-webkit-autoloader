@@ -39,9 +39,8 @@ Other credit:
 | File | What it is |
 | --- | --- |
 | `release/loopayeh-host_v1.00.exe` | Windows host — just run it |
-| `release/loopayeh-host.py` | Python source of the host (same as `host.py`) |
-| `release/loopayeh-installer.elf` | Loopayeh installer payload served to the PS5's elfldr |
-| `release/elfldr.elf` | ELF loader from the bundled chain |
+| `release/loopayeh-host_v1.00.py` | Python source of the host (same as `host.py`) |
+| `release/loopayeh-host_v1.00.elf` | Installer ELF for installing the Loopayeh Autoloader on a jailbroken PS5 (send with elfldr / Payload Manager) |
 
 The same files are attached to the GitHub release.
 
