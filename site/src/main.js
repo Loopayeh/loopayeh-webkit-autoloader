@@ -32,7 +32,7 @@ const CACHE_TAG = String(Date.now());
 // Base URL for the rest of the src/ chain. Derived from where main.js itself
 // was loaded from, so if index.html fell back to the GitHub Pages copy of
 // main.js, its dependencies are pulled from the same origin rather than from
-// the (possibly broken) host the page is served on.
+// the (possibly broken) server the page is served on.
 const CHAIN_BASE = (function () {
   const self = document.currentScript && document.currentScript.src;
   // Strip the trailing "src/main.js" (and any query string) to get the root
@@ -162,10 +162,10 @@ async function main() {
     // Payload Manager v0.6.6 embedded) to internal storage, so handoff is fully offline.
     // elfldr's ?uri= endpoint accepts file:/ paths.
     let defaultUrl = 'file:/data/elnino_autoloader/autoload.elf';
-    // Loopayeh host: when served from the PC DNS/HTTPS host, hand elfldr the
-    // installer ELF from the host's plain-HTTP payload server.
+    // Loopayeh WebKit Autoloader: when served from the PC DNS/HTTPS autoloader,
+    // hand elfldr the installer ELF from its plain-HTTP payload server.
     try {
-      const infoResp = await fetch('/__loopayeh_hostinfo.json', { cache: 'no-store' });
+      const infoResp = await fetch('/__loopayeh_autoloader_info.json', { cache: 'no-store' });
       if (infoResp.ok) {
         const info = await infoResp.json();
         if (info && typeof info.installer_url === 'string' && info.installer_url) {

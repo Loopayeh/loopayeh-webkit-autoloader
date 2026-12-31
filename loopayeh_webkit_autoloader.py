@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Loopayeh Host - offline DNS + HTTPS host for the PS5 User's Guide method.
+Loopayeh WebKit Autoloader - offline DNS + HTTPS autoloader for the PS5 User's Guide method.
 
 Serves the bundled exploit page from your PC so a PS5 can load it from
-Settings -> User's Guide, the same way the ps5-webkit-autoloader PC host does:
+Settings -> User's Guide, the same way itsPLK's ps5-webkit-autoloader PC tool does:
 
   * DNS   (UDP 53)  answers manuals.playstation.net with this PC's LAN IP
                     (Sony/PSN domains are blocked, everything else is
@@ -42,7 +42,7 @@ import unicodedata
 import urllib.parse
 from collections import deque
 
-APP_NAME = "Loopayeh Host"
+APP_NAME = "Loopayeh WebKit Autoloader"
 APP_VERSION = "1.00"
 
 GUIDE_MATCH = "manuals.playstation"
@@ -664,7 +664,7 @@ class DnsServer:
 # HTTP / HTTPS file server
 # --------------------------------------------------------------------------
 
-class HostContext:
+class AutoloaderContext:
     def __init__(self, site_root: str, tag: str, payload_url=None):
         self.site_root = site_root
         self.tag = tag
@@ -672,7 +672,7 @@ class HostContext:
         self.seen = FirstSeen()
 
 
-class HostHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+class AutoloaderHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = False  # fail loudly on port conflicts instead of silently sharing
 
@@ -730,9 +730,9 @@ def resolve_file(root: str, pathname: str):
     return None
 
 
-class HostHTTPHandler(http.server.BaseHTTPRequestHandler):
+class AutoloaderHTTPHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "LoopayehHost/1.0"
+    server_version = "LoopayehWebKitAutoloader/1.0"
 
     def version_string(self):
         return self.server_version
@@ -741,7 +741,7 @@ class HostHTTPHandler(http.server.BaseHTTPRequestHandler):
         pass
 
     @property
-    def ctx(self) -> HostContext:
+    def ctx(self) -> AutoloaderContext:
         return self.server.ctx  # type: ignore[attr-defined]
 
     # -- helpers -----------------------------------------------------------
@@ -818,13 +818,13 @@ class HostHTTPHandler(http.server.BaseHTTPRequestHandler):
             self._write(302, b"", None, extra_headers={"Location": location})
             return
 
-        # The bundled page asks the host where to download the installer ELF.
-        if pathname == "/__loopayeh_hostinfo.json":
+        # The bundled page asks the autoloader where to download the installer ELF.
+        if pathname == "/__loopayeh_autoloader_info.json":
             info = {}
             if ctx.payload_url:
                 info["installer_url"] = ctx.payload_url
             body = json.dumps(info).encode("utf-8")
-            log_line(tag, f"{self.command} {pathname} 200 hostinfo -> {ctx.payload_url or 'default'} ({client})")
+            log_line(tag, f"{self.command} {pathname} 200 autoloader info -> {ctx.payload_url or 'default'} ({client})")
             self._write(200, body, "application/json; charset=utf-8", head_only)
             return
 
@@ -877,19 +877,19 @@ class HostHTTPHandler(http.server.BaseHTTPRequestHandler):
 # --------------------------------------------------------------------------
 
 EXAMPLES = """examples:
-  loopayeh-host.exe
+  loopayeh-webkit-autoloader.exe
       normal use: auto-detect the LAN IP, DNS on UDP 53, HTTPS on 443, HTTP on 80
-  loopayeh-host.exe --ip 192.168.1.50
+  loopayeh-webkit-autoloader.exe --ip 192.168.1.50
       pick the PC IP the PS5 should connect to (when you have several adapters)
-  loopayeh-host.exe --dns-port 5353 --https-port 8443 --http-port 8080
+  loopayeh-webkit-autoloader.exe --dns-port 5353 --https-port 8443 --http-port 8080
       alternate ports (for local testing only; the PS5 needs 53/443/80)
-  loopayeh-host.exe --no-dns --no-https --http-port 8123
+  loopayeh-webkit-autoloader.exe --no-dns --no-https --http-port 8123
       HTTP-only local preview in a PC browser: http://127.0.0.1:8123/
-  loopayeh-host.exe --add-firewall
+  loopayeh-webkit-autoloader.exe --add-firewall
       (as Administrator) add Windows Firewall rules for UDP 53, TCP 80, TCP 443
-  loopayeh-host.exe --theme violet
+  loopayeh-webkit-autoloader.exe --theme violet
       change the console accent color (cyan, violet, green, amber, pink)
-  loopayeh-host.exe --no-color --no-animation
+  loopayeh-webkit-autoloader.exe --no-color --no-animation
       plain output without colors or the live status spinner
 """
 
@@ -899,8 +899,8 @@ def parse_args(argv):
     if env_theme not in THEMES:
         env_theme = "cyan"
     parser = argparse.ArgumentParser(
-        prog="loopayeh-host",
-        description="Loopayeh Host - DNS + HTTPS host for the PS5 User's Guide method. "
+        prog="loopayeh-webkit-autoloader",
+        description="Loopayeh WebKit Autoloader - DNS + HTTPS autoloader for the PS5 User's Guide method. "
                     "Credits: ElNino jailbreak chain by BreadJS, Ascend & GK1899.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=EXAMPLES,
@@ -923,7 +923,7 @@ def parse_args(argv):
         "--payload",
         choices=("local", "github"),
         default="local",
-        help="where the PS5 loads Payload Manager from: local HTTP host (default) or GitHub raw",
+        help="where the PS5 loads Payload Manager from: local HTTP server (default) or GitHub raw",
     )
     parser.add_argument("--cert", help="PEM file with certificate + private key (default: bundled cert)")
     parser.add_argument(
@@ -963,9 +963,9 @@ def add_firewall_rules(dns_port: int, http_port: int, https_port: int) -> int:
         out("Firewall rules are only supported on Windows.")
         return 1
     rules = [
-        ("Loopayeh Host - DNS", "UDP", dns_port),
-        ("Loopayeh Host - HTTP", "TCP", http_port),
-        ("Loopayeh Host - HTTPS", "TCP", https_port),
+        ("Loopayeh WebKit Autoloader - DNS", "UDP", dns_port),
+        ("Loopayeh WebKit Autoloader - HTTP", "TCP", http_port),
+        ("Loopayeh WebKit Autoloader - HTTPS", "TCP", https_port),
     ]
     ok = True
     for name, proto, port in rules:
@@ -1004,7 +1004,7 @@ def _header_lines(width: int = 72):
     logo = ["██    ", "██    ", "█████ "]
     badge = bg_fg(f" v{APP_VERSION} ", accent, (9, 13, 20), bold=True)
     rows = [
-        fg(logo[0], T_TEXT, bold=True) + "  " + fg("Loopayeh Host", T_TEXT, bold=True) + "  " + badge,
+        fg(logo[0], T_TEXT, bold=True) + "  " + fg("Loopayeh WebKit Autoloader", T_TEXT, bold=True) + "  " + badge,
         fg(logo[1], T_TEXT, bold=True) + "  " + fg("PS5 User's Guide", accent2, bold=True) + fg("  ·  DNS + HTTPS  ·  FW 14.00-14.42", T_TEXT),
         fg(logo[2], T_TEXT, bold=True) + "  " + fg("ElNino exploit chain by BreadJS, Ascend & GK1899", T_DIM),
     ]
@@ -1055,7 +1055,7 @@ def _connection_lines(ip, other_ips, args, upstreams, payload_url, state, width:
     else:
         rows.append(lab("Payload") + fg(shorten(GITHUB_PM_URL, 34), T_DIM) + fg("  (needs internet)", T_DIM))
 
-    rows.append(lab("Page") + fg("Loopayeh Host  ·  embedded in this exe", T_TEXT))
+    rows.append(lab("Page") + fg("Loopayeh WebKit Autoloader  ·  embedded in this exe", T_TEXT))
     return _panel_lines("CONNECTION", rows, width)
 
 
@@ -1192,7 +1192,7 @@ def main(argv=None) -> int:
         return add_firewall_rules(args.dns_port, args.http_port, args.https_port)
 
     if os.name == "nt":
-        set_title(f"{APP_NAME} v{APP_VERSION} - PS5 User's Guide host")
+        set_title(f"{APP_NAME} v{APP_VERSION} - PS5 User's Guide autoloader")
 
     site_root = find_site_dir()
     if not site_root:
@@ -1235,19 +1235,19 @@ def main(argv=None) -> int:
 
     try:
         # ---- HTTPS (User's Guide) --------------------------------------
-        https_ctx = HostContext(site_root, "HTTPS")
+        https_ctx = AutoloaderContext(site_root, "HTTPS")
         if not args.no_https:
             try:
                 ssl_ctx = make_ssl_context(cert_path)
-                https_server = HostHTTPServer((args.bind, args.https_port), HostHTTPHandler)
+                https_server = AutoloaderHTTPServer((args.bind, args.https_port), AutoloaderHTTPHandler)
                 https_server.ctx = https_ctx
                 https_server.socket = ssl_ctx.wrap_socket(https_server.socket, server_side=True)
             except OSError as exc:
                 out(paint(f"ERROR: cannot start HTTPS on {args.bind}:{args.https_port} - {exc}", C_RED))
-                out("       Port 443 is probably already in use (close any other PS5 host app,")
-                out("       such as webkit-autoloader-host or the old Loopayeh host, then start")
-                out("       Loopayeh Host again).")
-                out("       For a local test use:  loopayeh-host.exe --no-dns --no-https --http-port 8123")
+                out("       Port 443 is probably already in use (close any other PS5 autoloader app,")
+                out("       such as itsPLK's ps5-webkit-autoloader or another Loopayeh WebKit")
+                out("       Autoloader instance, then start Loopayeh WebKit Autoloader again).")
+                out("       For a local test use:  loopayeh-webkit-autoloader.exe --no-dns --no-https --http-port 8123")
                 return 1
             except ssl.SSLError as exc:
                 out(paint(f"ERROR: TLS setup failed: {exc}", C_RED))
@@ -1260,10 +1260,10 @@ def main(argv=None) -> int:
             state["https"] = True
 
         # ---- HTTP (local payload downloads for elfldr) ------------------
-        http_ctx = HostContext(site_root, "HTTP ")
+        http_ctx = AutoloaderContext(site_root, "HTTP ")
         if not args.no_http:
             try:
-                http_server = HostHTTPServer((args.bind, args.http_port), HostHTTPHandler)
+                http_server = AutoloaderHTTPServer((args.bind, args.http_port), AutoloaderHTTPHandler)
                 http_server.ctx = http_ctx
                 threading.Thread(
                     target=http_server.serve_forever, kwargs={"poll_interval": 0.25},
@@ -1291,8 +1291,8 @@ def main(argv=None) -> int:
                 dns_server = DnsServer(args.bind, args.dns_port, ip, upstreams)
             except OSError as exc:
                 out(paint(f"ERROR: cannot bind DNS on {args.bind}:{args.dns_port} (UDP) - {exc}", C_RED))
-                out("       Port 53 is probably already in use by another PS5 host app")
-                out("       (close it, then start Loopayeh Host again).")
+                out("       Port 53 is probably already in use by another PS5 autoloader app")
+                out("       (close it, then start Loopayeh WebKit Autoloader again).")
                 cleanup()
                 return 1
             threading.Thread(target=dns_server.run, daemon=True, name="dns").start()
@@ -1330,10 +1330,10 @@ def main(argv=None) -> int:
             rows = _DASH.get("rows") or 30
             with _print_lock:
                 _write_raw(f"\x1b[?2026l\x1b[{rows};1H\x1b[2K")
-            out("  " + fg("Stopped Loopayeh Host.", T_DIM))
+            out("  " + fg("Stopped Loopayeh WebKit Autoloader.", T_DIM))
         else:
             out("")
-            out("  " + fg("Stopping Loopayeh Host...", T_DIM))
+            out("  " + fg("Stopping Loopayeh WebKit Autoloader...", T_DIM))
     finally:
         cleanup()
     return 0

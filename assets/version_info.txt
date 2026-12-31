@@ -15,12 +15,12 @@ VSVersionInfo(
         '040904B0',
         [
           StringStruct('CompanyName', 'Loopayeh'),
-          StringStruct('FileDescription', 'Loopayeh Host - PS5 User Guide DNS + HTTPS host'),
+          StringStruct('FileDescription', 'Loopayeh WebKit Autoloader - PS5 User Guide DNS + HTTPS autoloader'),
           StringStruct('FileVersion', '1.00'),
-          StringStruct('InternalName', 'loopayeh-host'),
+          StringStruct('InternalName', 'loopayeh-webkit-autoloader'),
           StringStruct('LegalCopyright', 'Loopayeh'),
-          StringStruct('OriginalFilename', 'loopayeh-host.exe'),
-          StringStruct('ProductName', 'Loopayeh Host'),
+          StringStruct('OriginalFilename', 'loopayeh-webkit-autoloader.exe'),
+          StringStruct('ProductName', 'Loopayeh WebKit Autoloader'),
           StringStruct('ProductVersion', '1.00'),
           StringStruct('Comments', 'Credits: ElNino jailbreak chain by BreadJS, Ascend & GK1899 (GPL-3.0)')
         ]

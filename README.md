@@ -1,6 +1,6 @@
-# Loopayeh Host
+# Loopayeh WebKit Autoloader
 
-**Loopayeh Host** is a single-file Windows program (`loopayeh-host.exe`) that
+**Loopayeh WebKit Autoloader** is a single-file Windows program (`loopayeh-webkit-autoloader.exe`) that
 serves the **ElNino** PS5 WebKit jailbreak chain to the console through
 **Settings → User's Guide**. Everything is local and offline: the bundle is
 embedded in the exe, no internet, Node.js or Python install is needed.
@@ -13,7 +13,7 @@ embedded in the exe, no internet, Node.js or Python install is needed.
 
 ### ElNino exploit chain — all exploit credit to its creators
 
-The jailbreak chain embedded in this host is **ElNino**, created by
+The jailbreak chain embedded in this autoloader is **ElNino**, created by
 **BreadJS**, **Ascend** and **GK1899** (GPL-3.0):
 
 - https://github.com/BreadJS/elnino
@@ -30,24 +30,24 @@ Thanks to the ElNino contributors and PR authors:
 
 Other credit:
 
-- **PS5 WebKit Autoloader** by **itsPLK** — the PC host / User's Guide idea:
+- **PS5 WebKit Autoloader** by **itsPLK** — the PC autoloader / User's Guide idea:
   https://github.com/itsPLK/ps5-webkit-autoloader
-- **Loopayeh Host** name, page skin, icons, console UI, PC host and packaging — **Loopayeh**
+- **Loopayeh WebKit Autoloader** name, page skin, icons, console UI, PC autoloader and packaging — **Loopayeh**
 
 ## Ready-to-use files (`release/`)
 
 | File | What it is |
 | --- | --- |
-| `release/loopayeh-host_v1.00.exe` | Windows host — just run it |
-| `release/loopayeh-host_v1.00.py` | Python source of the host (same as `host.py`) |
-| `release/loopayeh-host_v1.00.elf` | Installer ELF for installing the Loopayeh Autoloader on a jailbroken PS5 (send with elfldr / Payload Manager) |
+| `release/loopayeh-webkit-autoloader_v1.00.exe` | Windows autoloader — just run it |
+| `release/loopayeh-webkit-autoloader_v1.00.py` | Python source of the autoloader (same as `loopayeh_webkit_autoloader.py`) |
+| `release/loopayeh-webkit-autoloader_v1.00.elf` | Installer ELF for installing the Loopayeh Autoloader on a jailbroken PS5 (send with elfldr / Payload Manager) |
 
 The same files are attached to the GitHub release.
 
 ## Quick start
 
-1. Close any other PS5 host using ports 53 / 443 / 80.
-2. Run **`loopayeh-host_v1.00.exe`**. If Windows Firewall asks, click **Allow access**.
+1. Close any other PS5 autoloader using ports 53 / 443 / 80.
+2. Run **`loopayeh-webkit-autoloader_v1.00.exe`**. If Windows Firewall asks, click **Allow access**.
 3. The window shows the PC's LAN IP, e.g.:
 
    ```
@@ -81,12 +81,12 @@ The same files are attached to the GitHub release.
 ## Command line options
 
 ```
-loopayeh-host.exe [--ip IP] [--bind 0.0.0.0]
-                  [--dns-port 53] [--https-port 443] [--http-port 80]
-                  [--upstream auto|IP[,IP]|none] [--payload local|github]
-                  [--no-dns] [--no-https] [--no-http] [--cert PATH]
-                  [--theme cyan|violet|green|amber|pink] [--no-color]
-                  [--no-animation] [--add-firewall] [--version] [--help]
+loopayeh-webkit-autoloader.exe [--ip IP] [--bind 0.0.0.0]
+                               [--dns-port 53] [--https-port 443] [--http-port 80]
+                               [--upstream auto|IP[,IP]|none] [--payload local|github]
+                               [--no-dns] [--no-https] [--no-http] [--cert PATH]
+                               [--theme cyan|violet|green|amber|pink] [--no-color]
+                               [--no-animation] [--add-firewall] [--version] [--help]
 ```
 
 - `--ip 192.168.x.y` — pick the PC IP to advertise when there are several adapters.
@@ -95,27 +95,27 @@ loopayeh-host.exe [--ip IP] [--bind 0.0.0.0]
 - `--no-dns --no-https --http-port 8123` — local HTTP preview in a PC browser.
 
 Windows Internet Connection Sharing (ICS) permanently holds UDP 53 while it is
-running; Loopayeh Host detects that and shares UDP 53 automatically.
+running; Loopayeh WebKit Autoloader detects that and shares UDP 53 automatically.
 
 ## Repository layout
 
 ```
-host.py                     host source (Python 3 standard library only)
-site/                       embedded bundle: page, chain scripts, installer ELF, elfldr, cert
+loopayeh_webkit_autoloader.py  autoloader source (Python 3 standard library only)
+site/                          embedded bundle: page, chain scripts, installer ELF, elfldr, cert
 site/loopayeh/payloads/loopayeh-installer.elf
-assets/loopayeh.ico         application icon (black square, white Loopayeh "L")
-assets/version_info.txt     Windows version info
-tools/smoke_test.py         end-to-end self-test (DNS + HTTPS + HTTP + hostinfo + payload)
-build.ps1                   rebuilds the exe with PyInstaller
-release/                    prebuilt exe, py source and ELF payloads
-LICENSE                     GPL-3.0
+assets/loopayeh.ico            application icon (black square, white Loopayeh "L")
+assets/version_info.txt        Windows version info
+tools/smoke_test.py            end-to-end self-test (DNS + HTTPS + HTTP + autoloader info + payload)
+build.ps1                      rebuilds the exe with PyInstaller
+release/                       prebuilt exe, py source and ELF payloads
+LICENSE                        GPL-3.0
 ```
 
 ## Build from source
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Name loopayeh-host
-python tools\smoke_test.py dist\loopayeh-host.exe
+powershell -ExecutionPolicy Bypass -File build.ps1 -Name loopayeh-webkit-autoloader
+python tools\smoke_test.py dist\loopayeh-webkit-autoloader.exe
 ```
 
 Requirements: Python 3.10+, PyInstaller (tested with 6.22.3).

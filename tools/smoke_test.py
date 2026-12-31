@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Smoke test for elnino-host (works against host.py or the built exe).
+"""Smoke test for Loopayeh WebKit Autoloader (works against loopayeh_webkit_autoloader.py or the built exe).
 
-Usage:  python tools/smoke_test.py [path-to-exe-or-host.py]
-Starts the host on high ports, talks DNS/HTTPS/HTTP to it and checks results.
+Usage:  python tools/smoke_test.py [path-to-exe-or-.py]
+Starts the autoloader on high ports, talks DNS/HTTPS/HTTP to it and checks results.
 """
 
 import http.client
@@ -120,7 +120,7 @@ def wait_port(port, timeout=20.0):
 
 
 def main():
-    target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "host.py")
+    target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "loopayeh_webkit_autoloader.py")
     if target.lower().endswith(".py"):
         cmd = [sys.executable, target]
     else:
@@ -147,7 +147,7 @@ def main():
     try:
         if not wait_port(HTTPS_PORT):
             print("\n".join(lines))
-            print("Host did not start")
+            print("Autoloader did not start")
             return 2
         time.sleep(0.6)
 
@@ -177,8 +177,9 @@ def main():
         ctx = ssl._create_unverified_context()
         status, headers, body = https_get("/document/en/ps5/", ctx)
         check("HTTPS GET /document/en/ps5/ -> 200", status == 200, str(status))
-        check("HTTPS index.html served (Loopayeh bundle page)",
-              b"LOOPAYEH" in body and b"src/main.js" in body,
+        check("HTTPS index.html served (Loopayeh WebKit Autoloader bundle page)",
+              b"LOOPAYEH" in body and b"src/main.js" in body and b"WebKit Autoloader" in body
+              and b"AUTOLOADER v1.00" in body,
               body[:120].decode("utf-8", "replace"))
         check("HTTPS no-store header", "no-store" in headers.get("Cache-Control", ""), str(headers))
 
@@ -189,11 +190,11 @@ def main():
 
         status, headers, body = https_get("/document/en/ps5/src/main.js", ctx)
         check("HTTPS src/main.js 200 + JS MIME", status == 200 and "javascript" in headers.get("Content-Type", ""), str(status))
-        check("main.js asks host for hostinfo", b"/__loopayeh_hostinfo.json" in body)
+        check("main.js asks autoloader for autoloader info", b"/__loopayeh_autoloader_info.json" in body)
 
         expected_installer = f"http://127.0.0.1:{HTTP_PORT}/loopayeh/payloads/loopayeh-installer.elf"
-        status, headers, body = https_get("/__loopayeh_hostinfo.json", ctx)
-        check("HTTPS /__loopayeh_hostinfo.json -> installer_url",
+        status, headers, body = https_get("/__loopayeh_autoloader_info.json", ctx)
+        check("HTTPS /__loopayeh_autoloader_info.json -> installer_url",
               status == 200 and "json" in headers.get("Content-Type", "") and expected_installer.encode() in body,
               f"{status} {body[:160]!r}")
 
@@ -228,7 +229,7 @@ def main():
         check("HTTP / also serves index.html", status == 200 and b"LOOPAYEH" in body, str(status))
 
         log_text = "\n".join(lines)
-        check("Host logged PS5 User's Guide served", "User's Guide opened from" in log_text)
+        check("Autoloader logged PS5 User's Guide served", "User's Guide opened from" in log_text)
         check("Process still alive", proc.poll() is None, f"exit={proc.poll()}")
     finally:
         # PyInstaller one-file exes run the real app in a child process, so
@@ -246,7 +247,7 @@ def main():
     print()
     if failures:
         print("FAILED:", ", ".join(failures))
-        print("---- host output ----")
+        print("---- autoloader output ----")
         print("\n".join(lines))
         return 1
     print("ALL CHECKS PASSED")
