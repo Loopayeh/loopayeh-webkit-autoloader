@@ -101,10 +101,12 @@ running; Loopayeh WebKit Autoloader detects that and shares UDP 53 automatically
 
 ```
 loopayeh_webkit_autoloader.py  autoloader source (Python 3 standard library only)
-site/                          embedded bundle: page, chain scripts, installer ELF, elfldr, cert
+sitebundle.py                  packs site/ into the encrypted sitebundle.bin
+site/                          source files: page, chain scripts, installer ELF, elfldr, cert
 site/loopayeh/payloads/loopayeh-installer.elf
 assets/loopayeh.ico            application icon (black square, white Loopayeh "L")
 assets/version_info.txt        Windows version info
+tests/test_sitebundle.py       stdlib unit tests for the site bundle + build script
 tools/smoke_test.py            end-to-end self-test (DNS + HTTPS + HTTP + autoloader info + payload)
 build.ps1                      rebuilds the exe with PyInstaller
 release/                       prebuilt exe, py source and ELF payloads
@@ -115,10 +117,36 @@ LICENSE                        GPL-3.0
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Name loopayeh-webkit-autoloader
+python -m unittest discover -s tests
 python tools\smoke_test.py dist\loopayeh-webkit-autoloader.exe
 ```
 
 Requirements: Python 3.10+, PyInstaller (tested with 6.22.3).
+
+`build.ps1` first runs `sitebundle.py`, which packs every file under `site/`
+into the encrypted `sitebundle.bin` (zlib compressed, SHA-256 counter-mode XOR
+stream, truncated SHA-256 integrity tag, key material split across three
+parts). Only `sitebundle.bin` is embedded in the exe (`--add-data
+"$root\sitebundle.bin;."`) and PyInstaller is run with `--optimize 2`; the
+loose `site/` folder is never bundled.
+
+## Semi-closed source
+
+The source repository is private; only built release artifacts are published
+publicly. The shipped exe does **not** contain the readable `site/` folder:
+the page, chain scripts, installer ELF, elfldr and certificate are embedded as
+the encrypted `sitebundle.bin`, decrypted into memory at startup and served
+from there. Python bytecode is compiled with `--optimize 2` (docstrings
+dropped). Running from source is unchanged: if `sitebundle.bin` is absent or
+damaged, the autoloader falls back to the loose `site/` folder for
+development.
+
+Honest limits: this is practical obfuscation, not DRM. The decryption key
+ships inside the exe, so a determined reverse engineer can recover the bundle
+contents from the process memory or the executable; the Python code itself is
+still recoverable from a PyInstaller build. Note: `release/loopayeh-webkit-autoloader_v1.00.py`
+is an older public copy of the plain Python source; remove it from the
+published release if the source should stay private.
 
 ## License
 

@@ -4,3 +4,4 @@ dist/
 __pycache__/
 *.pyc
 site_elnino_backup/
+sitebundle.bin

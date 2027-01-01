@@ -36,11 +36,14 @@ import ssl
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
 import urllib.parse
 from collections import deque
+
+import sitebundle
 
 APP_NAME = "Loopayeh WebKit Autoloader"
 APP_VERSION = "1.00"
@@ -665,8 +668,8 @@ class DnsServer:
 # --------------------------------------------------------------------------
 
 class AutoloaderContext:
-    def __init__(self, site_root: str, tag: str, payload_url=None):
-        self.site_root = site_root
+    def __init__(self, store, tag: str, payload_url=None):
+        self.store = store
         self.tag = tag
         self.payload_url = payload_url
         self.seen = FirstSeen()
@@ -828,26 +831,23 @@ class AutoloaderHTTPHandler(http.server.BaseHTTPRequestHandler):
             self._write(200, body, "application/json; charset=utf-8", head_only)
             return
 
-        file_path = resolve_file(ctx.site_root, pathname)
-        if not file_path:
+        rel = sitebundle.resolve_rel(ctx.store.files, pathname)
+        if not rel:
             log_line(tag, f"{self.command} {pathname} 404 ({client})")
             self._text(404, "not found", head_only)
             return
 
-        rel = os.path.relpath(file_path, ctx.site_root).replace(os.sep, "/")
-        try:
-            with open(file_path, "rb") as handle:
-                body = handle.read()
-        except OSError as exc:
-            log_line(tag, f"{self.command} {pathname} 500 {exc}")
-            self._text(500, "read error", head_only)
+        body = ctx.store.read(rel)
+        if body is None:
+            log_line(tag, f"{self.command} {pathname} 404 ({client})")
+            self._text(404, "not found", head_only)
             return
 
         # Point the PS5's elfldr at our own HTTP payload instead of GitHub raw
         if rel == "src/main.js" and ctx.payload_url:
             body = body.replace(GITHUB_PM_URL.encode("utf-8"), ctx.payload_url.encode("utf-8"))
 
-        content_type = MIME.get(os.path.splitext(file_path)[1].lower(), "application/octet-stream")
+        content_type = MIME.get(os.path.splitext(rel)[1].lower(), "application/octet-stream")
         log_line(tag, f"{self.command} {pathname} 200 {rel} ({client})")
 
         if rel == "index.html" and ctx.seen.first(("guide", client)):
@@ -949,13 +949,13 @@ def bundle_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
 
-def find_site_dir():
-    here = os.path.dirname(os.path.abspath(__file__))
-    for base in (bundle_dir(), here):
-        candidate = os.path.join(base, "site")
-        if os.path.isdir(candidate) and os.path.isfile(os.path.join(candidate, "index.html")):
-            return candidate
-    return None
+def site_search_dirs():
+    """Folders searched for sitebundle.bin / loose site/ (frozen first, then source)."""
+    dirs = []
+    for candidate in (bundle_dir(), os.path.dirname(os.path.abspath(__file__))):
+        if candidate and candidate not in dirs:
+            dirs.append(candidate)
+    return dirs
 
 
 def add_firewall_rules(dns_port: int, http_port: int, https_port: int) -> int:
@@ -1194,15 +1194,39 @@ def main(argv=None) -> int:
     if os.name == "nt":
         set_title(f"{APP_NAME} v{APP_VERSION} - PS5 User's Guide autoloader")
 
-    site_root = find_site_dir()
-    if not site_root:
-        out(paint("ERROR: bundled site files not found (site/index.html missing).", C_RED))
+    store = sitebundle.load_site(site_search_dirs())
+    if store is None:
+        out(paint("ERROR: bundled site files not found (sitebundle.bin or site/index.html missing).", C_RED))
         return 1
 
-    cert_path = args.cert or os.path.join(site_root, "certs", "localhost.pem")
-    if not os.path.isfile(cert_path):
-        out(paint(f"ERROR: certificate not found: {cert_path}", C_RED))
-        return 1
+    cert_path = args.cert
+    cert_temp_dir = None
+    if cert_path:
+        if not os.path.isfile(cert_path):
+            out(paint(f"ERROR: certificate not found: {cert_path}", C_RED))
+            return 1
+    elif store.root:
+        cert_path = os.path.join(store.root, "certs", "localhost.pem")
+        if not os.path.isfile(cert_path):
+            out(paint(f"ERROR: certificate not found: {cert_path}", C_RED))
+            return 1
+    else:
+        pem = store.read("certs/localhost.pem")
+        if not pem:
+            out(paint("ERROR: certificate not found in the bundled site.", C_RED))
+            return 1
+        try:
+            cert_temp_dir = tempfile.mkdtemp(prefix="loopayeh-cert-")
+            cert_path = os.path.join(cert_temp_dir, "localhost.pem")
+            with open(cert_path, "wb") as handle:
+                handle.write(pem)
+            try:
+                os.chmod(cert_path, 0o600)
+            except OSError:
+                pass
+        except OSError as exc:
+            out(paint(f"ERROR: cannot stage bundled certificate: {exc}", C_RED))
+            return 1
 
     if args.no_dns and args.no_https and args.no_http:
         out("Nothing to start: --no-dns, --no-https and --no-http are all set.")
@@ -1232,10 +1256,20 @@ def main(argv=None) -> int:
                 pass
         if dns_server is not None:
             dns_server.close()
+        if cert_temp_dir:
+            # Only the single staged certificate file we created ourselves.
+            try:
+                os.remove(os.path.join(cert_temp_dir, "localhost.pem"))
+            except OSError:
+                pass
+            try:
+                os.rmdir(cert_temp_dir)
+            except OSError:
+                pass
 
     try:
         # ---- HTTPS (User's Guide) --------------------------------------
-        https_ctx = AutoloaderContext(site_root, "HTTPS")
+        https_ctx = AutoloaderContext(store, "HTTPS")
         if not args.no_https:
             try:
                 ssl_ctx = make_ssl_context(cert_path)
@@ -1260,7 +1294,7 @@ def main(argv=None) -> int:
             state["https"] = True
 
         # ---- HTTP (local payload downloads for elfldr) ------------------
-        http_ctx = AutoloaderContext(site_root, "HTTP ")
+        http_ctx = AutoloaderContext(store, "HTTP ")
         if not args.no_http:
             try:
                 http_server = AutoloaderHTTPServer((args.bind, args.http_port), AutoloaderHTTPHandler)
@@ -1312,7 +1346,7 @@ def main(argv=None) -> int:
             with _print_lock:
                 _write_raw(_build_idle_screen())
         else:
-            print_banner(ip, other_ips, site_root, args, upstreams, payload_url, state)
+            print_banner(ip, other_ips, store, args, upstreams, payload_url, state)
             out()
             out("  " + fg("Waiting for the PS5...", T_DIM))
             out("")
